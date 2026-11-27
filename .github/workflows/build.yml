@@ -11,6 +11,9 @@ jobs:
     container: ubuntu:20.04
     env:
       DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash   # bash -eo pipefail: падение сборки не теряется в | tee
     steps:
       - name: Install build deps
         run: |
@@ -33,7 +36,18 @@ jobs:
       - name: Build
         env:
           CROSS_COMPILE: /opt/tc/bin/aarch64-linux-android-
-        run: bash .github/ci-build.sh
+        run: bash .github/ci-build.sh 2>&1 | tee /tmp/ci.log
+
+      # Логи Actions без логина не видны, а аннотации отдаются публичным API —
+      # выносим туда ошибки и хвост лога.
+      - name: Error summary
+        if: failure()
+        run: |
+          enc() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
+          errs=$(grep -nE "error|Error|\*\*\*|No such file|not found|undefined reference" /tmp/ci.log | grep -v "Werror" | head -40 | cut -c1-300 | enc)
+          tailtxt=$(tail -n 40 /tmp/ci.log | cut -c1-300 | enc)
+          echo "::error title=errors::${errs}"
+          echo "::error title=tail::${tailtxt}"
 
       - uses: actions/upload-artifact@v4
         if: always()
