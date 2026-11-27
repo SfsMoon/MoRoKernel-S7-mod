@@ -1,0 +1,43 @@
+name: Build kernel (S7 Edge, Samsung Oreo)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  g935-oreo:
+    runs-on: ubuntu-latest
+    # 3.18 + GCC 4.9: хостовый gcc 9 из focal ещё не ломает старые скрипты ядра (dtc и т.п.)
+    container: ubuntu:20.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install build deps
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git ca-certificates curl bc bison flex make gcc g++ libc6-dev libssl-dev \
+            cpio lz4 lzop xz-utils gzip zip unzip perl python2 file
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Toolchain (AOSP GCC 4.9, как у Samsung)
+        run: |
+          mkdir -p /opt/tc
+          curl -fsSL "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/heads/android10-release.tar.gz" \
+            | tar xz -C /opt/tc
+          /opt/tc/bin/aarch64-linux-android-gcc --version | head -1
+
+      - name: Build
+        env:
+          CROSS_COMPILE: /opt/tc/bin/aarch64-linux-android-
+        run: bash .github/ci-build.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel-g935-oreo-${{ github.run_number }}
+          path: out/
+          if-no-files-found: warn
