@@ -410,7 +410,8 @@ KBUILD_CFLAGS   := -Wall -Wundef -Wstrict-prototypes -Wno-trigraphs \
 		   -fno-strict-aliasing -fno-common \
 		   -Werror-implicit-function-declaration \
 		   -Wno-format-security \
-		   -march=armv8-a -mtune=cortex-a72.cortex-a53 \
+		   -march=armv8-a \
+		   $(call cc-option,-mtune=cortex-a72.cortex-a53,$(call cc-option,-mtune=cortex-a57.cortex-a53)) \
 		   -std=gnu89 $(call cc-option,-fno-PIE)
 
 KBUILD_AFLAGS_KERNEL :=
