@@ -26,7 +26,15 @@ PERMISSIVE=yes
 ZIP=yes
 ZIP_NAME=$K_NAME-$OS-$MODEL-$K_BASE-$K_VERSION-ci${GITHUB_RUN_NUMBER:-0}.zip
 
+# build.sh MoRo не рассчитан на set -e (rm *.dtb без файлов и т.п.) — гоним как есть,
+# а результат проверяем явно ниже
+set +e +o pipefail
 MAIN
+set -eo pipefail
+
+for f in arch/arm64/boot/Image arch/arm64/boot/dtb.img "build/$ZIP_NAME"; do
+  [ -s "$f" ] || { echo "ERROR: missing build output $f"; exit 1; }
+done
 
 mkdir -p out
 cp arch/arm64/boot/Image arch/arm64/boot/dtb.img out/
