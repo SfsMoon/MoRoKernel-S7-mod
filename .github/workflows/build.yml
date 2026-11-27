@@ -43,6 +43,7 @@ jobs:
       - name: Error summary
         if: failure()
         run: |
+          set +eo pipefail
           enc() { sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }
           errs=$(grep -nE "error|Error|\*\*\*|No such file|not found|undefined reference" /tmp/ci.log | grep -v "Werror" | head -40 | cut -c1-300 | enc)
           tailtxt=$(tail -n 40 /tmp/ci.log | cut -c1-300 | enc)
