@@ -31,7 +31,11 @@ jobs:
           mkdir -p /opt/tc
           curl -fsSL "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/heads/android10-release.tar.gz" \
             | tar xz -C /opt/tc
-          /opt/tc/bin/aarch64-linux-android-gcc --version | head -1
+          # aarch64-linux-android-gcc в AOSP — python-обёртка с предупреждением о депрекейте;
+          # подменяем на настоящий бинарник, а python -> python2 для старых скриптов ядра
+          ln -sf a8fe5040-2585-11e9-9684-4b547fbede22 /opt/tc/bin/aarch64-linux-android-gcc
+          ln -sf /usr/bin/python2 /usr/bin/python
+          /opt/tc/bin/aarch64-linux-android-gcc --version
 
       - name: Build
         env:
